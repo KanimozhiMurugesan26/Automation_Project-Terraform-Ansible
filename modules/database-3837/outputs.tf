@@ -3,3 +3,4 @@ output "postgresql_server_name" {
   description = "The name of the Azure PostgreSQL Single Server"
 }
 
+

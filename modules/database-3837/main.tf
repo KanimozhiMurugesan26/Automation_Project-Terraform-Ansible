@@ -17,3 +17,4 @@ resource "azurerm_postgresql_flexible_server" "postgres_server" {
 }
 
 
+

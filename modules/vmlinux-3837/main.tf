@@ -89,7 +89,7 @@ resource "azurerm_virtual_machine_extension" "azure_monitor_extension" {
 }
 
 resource "null_resource" "display_linux_vm_hostname" {
-  for_each = toset(var.vm_names)
+  for_each = { for name in var.vm_names : name => name }
 
   connection {
     type     = "ssh"
@@ -101,7 +101,10 @@ resource "null_resource" "display_linux_vm_hostname" {
   provisioner "remote-exec" {
     inline = ["echo Connected to: $(hostname)"]
   }
+    depends_on = [
+    azurerm_linux_virtual_machine.linux_virtual_machine,
+    azurerm_public_ip.linux_vm_public_ip
+  ]
 
-  depends_on = [azurerm_linux_virtual_machine.linux_virtual_machine]
 }
 
