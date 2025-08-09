@@ -1,0 +1,8 @@
+- name: Append timeout block to /etc/profile
+  blockinfile:
+    path: /etc/profile
+    block: |
+      #Test block added by Ansible......N01683837
+      export TMOUT=1500
+    state: present
+    create: yes

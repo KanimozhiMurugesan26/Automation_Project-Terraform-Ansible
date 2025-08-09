@@ -1,0 +1,41 @@
+---
+- name: Add a group called cloudadmins
+  group:
+    name: "{{ user_groups[0] }}"
+    state: present
+
+- name: Create primary groups for each user (user100, user200, user300)
+  group:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ user_list }}"
+
+- name: Add 3 user accounts with primary groups
+  user:
+    name: "{{ item }}"
+    group: "{{ item }}"
+    groups: "{{ user_groups | join(',') }}"
+    shell: /bin/bash
+    generate_ssh_key: yes
+    ssh_key_bits: 2048
+    ssh_key_file: .ssh/id_rsa
+    state: present
+  loop: "{{ user_list }}"
+
+- name: Ensure private_keys directory exists on local machine
+  become: false
+  delegate_to: localhost
+  file:
+    path: ./private_keys
+    state: directory
+    mode: '0755'
+
+- name: Download the private key from VM1 for user100 to your local computer
+  become: yes
+  fetch:
+    src: "/home/{{ private_key_user }}/.ssh/id_rsa"
+    dest: "./private_keys/{{ private_key_user }}_id_rsa"
+    flat: yes
+  delegate_to: localhost
+  when: inventory_hostname == groups['linux'][0]
+

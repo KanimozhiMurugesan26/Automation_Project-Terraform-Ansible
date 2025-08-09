@@ -9,16 +9,18 @@ resource "azurerm_availability_set" "windows_vm_availability_set" {
 }
 
 resource "azurerm_public_ip" "windows_vm_public_ip" {
-  name                = "${var.vm_name}-public-ip"
+  count               = var.windows_vm_count
+  name                = "${var.vm_name}-${count.index}-public-ip"
   location            = var.location
   resource_group_name = var.resource_group_name
   allocation_method   = "Dynamic"
-  domain_name_label   = var.dns_label
+  domain_name_label   = "${var.dns_label}-${count.index}"
   tags                = var.tags
 }
 
 resource "azurerm_network_interface" "windows_vm_network_interface" {
-  name                = "${var.vm_name}-nic"
+  count               = var.windows_vm_count
+  name                = "${var.vm_name}-${count.index}-nic"
   location            = var.location
   resource_group_name = var.resource_group_name
 
@@ -26,22 +28,22 @@ resource "azurerm_network_interface" "windows_vm_network_interface" {
     name                          = "internal"
     subnet_id                     = var.subnet_id
     private_ip_address_allocation = "Dynamic"
-    public_ip_address_id          = azurerm_public_ip.windows_vm_public_ip.id
+    public_ip_address_id          = azurerm_public_ip.windows_vm_public_ip[count.index].id
   }
 
   tags = var.tags
 }
 
 resource "azurerm_windows_virtual_machine" "windows_virtual_machine" {
-  count                        = 1
-  name                         = var.vm_name
+  count                        = var.windows_vm_count
+  name                         = "${var.vm_name}-${count.index}"
   location                     = var.location
   resource_group_name          = var.resource_group_name
   size                         = "Standard_B2s"
   admin_username               = var.admin_username
   admin_password               = var.admin_password
   availability_set_id          = azurerm_availability_set.windows_vm_availability_set.id
-  network_interface_ids        = [azurerm_network_interface.windows_vm_network_interface.id]
+  network_interface_ids        = [azurerm_network_interface.windows_vm_network_interface[count.index].id]
   provision_vm_agent           = true
   enable_automatic_updates     = true
 
@@ -65,12 +67,22 @@ resource "azurerm_windows_virtual_machine" "windows_virtual_machine" {
 }
 
 resource "azurerm_virtual_machine_extension" "antimalware_extension" {
-  count                = 1
-  name                 = "IaaSAntimalware"
-  virtual_machine_id   = azurerm_windows_virtual_machine.windows_virtual_machine[0].id
+  count                = var.windows_vm_count
+  name                 = "IaaSAntimalware-${count.index}"
+  virtual_machine_id   = azurerm_windows_virtual_machine.windows_virtual_machine[count.index].id
   publisher            = "Microsoft.Azure.Security"
   type                 = "IaaSAntimalware"
   type_handler_version = "1.5"
+  auto_upgrade_minor_version = true
+}
+
+resource "azurerm_virtual_machine_extension" "monitor_extension" {
+  count                      = var.windows_vm_count
+  name                       = "AzureMonitorWindows-${count.index}"
+  virtual_machine_id         = azurerm_windows_virtual_machine.windows_virtual_machine[count.index].id
+  publisher                  = "Microsoft.Azure.Monitor"
+  type                       = "AzureMonitorWindowsAgent"
+  type_handler_version       = "1.0"
   auto_upgrade_minor_version = true
 }
 

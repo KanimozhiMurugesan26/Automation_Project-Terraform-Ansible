@@ -1,0 +1,39 @@
+---
+- name: Append /etc/profile with timeout setting
+  hosts: linux
+  become: true
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: /usr/local/bin/python3.9
+  tags: user-role
+  roles:
+    - profile-N01683837
+
+- name: Create Users and Groups
+  hosts: linux
+  become: true
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: /usr/local/bin/python3.9
+  roles:
+    - user-N01683837
+
+- name: Disk Configuration
+  hosts: linux
+  become: true
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: /usr/local/bin/python3.9
+  roles:
+    - datadisk-N01683837
+
+- name: Configure a Load-Balanced Website
+  hosts: linux
+  become: true
+  gather_facts: false
+  tags: webserver-N01683837
+  vars:
+    ansible_python_interpreter: /usr/bin/python3.8
+  roles:
+    - webserver-N01683837
+

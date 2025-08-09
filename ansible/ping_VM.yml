@@ -1,0 +1,9 @@
+---
+- name: Ping all Linux VMs once created
+  hosts: linux
+  gather_facts: no
+
+  tasks:
+    - name: Ping test
+      ansible.builtin.ping:
+

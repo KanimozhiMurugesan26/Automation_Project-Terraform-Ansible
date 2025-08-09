@@ -1,0 +1,79 @@
+- name: Detect 10GB attached data disk
+  shell: |
+    lsblk -d -o NAME,SIZE | grep 10G | awk '{print $1}'
+  register: disk_device
+  changed_when: false
+  failed_when: disk_device.stdout_lines | length == 0 
+  tags: detect_disk
+
+- name: Debug detected disk
+  debug:
+    msg: "Detected disk: /dev/{{ disk_device.stdout_lines[0] }}"
+  when: disk_device.stdout_lines | length > 0
+
+- name: Set disk name as a fact
+  set_fact:
+    disk_name: "{{ disk_device.stdout_lines[0] }}"
+  when: disk_device.stdout_lines | length > 0
+  tags: set_fact_disk
+
+- name: Create GPT partition table on detected disk
+  shell: "parted /dev/{{ disk_name }} --script mklabel gpt"
+  become: yes  
+  tags: partition_table
+
+- name: Create required partitions
+  loop: "{{ partitions }}"
+  loop_control:
+    loop_var: part
+  parted:
+    device: "/dev/{{ disk_name }}"
+    number: "{{ part.number }}"
+    state: present
+    part_start: "{{ part.start }}"
+    part_end: "{{ part.end }}"
+    fs_type: "{{ part.fs_type }}"
+  tags: create_partitions
+
+- name: Format each partition with correct file system
+  loop: "{{ partitions }}"
+  loop_control:
+    loop_var: part
+  filesystem:
+    fstype: "{{ part.fs_type }}"
+    dev: "/dev/{{ disk_name }}{{ part.number }}"
+  tags: format_partitions
+
+- name: Create mount point  directories
+  loop: "{{ partitions }}"
+  loop_control:
+    loop_var: part
+  file:
+    path: "{{ part.mount_point }}"
+    state: directory
+    mode: '0755'
+  tags: create_mount_dirs
+
+- name: Mount each partitions
+  loop: "{{ partitions }}"
+  loop_control:
+    loop_var: part
+  mount:
+    path: "{{ part.mount_point }}"
+    src: "/dev/{{ disk_name }}{{ part.number }}"
+    fstype: "{{ part.fs_type }}"
+    opts: defaults
+    state: mounted
+  tags: mount_now
+
+- name: Ensure partitions persist in /etc/fstab after reboot
+  loop: "{{ partitions }}"
+  loop_control:
+    loop_var: part
+  mount:
+    path: "{{ part.mount_point }}"
+    src: "/dev/{{ disk_name }}{{ part.number }}"
+    fstype: "{{ part.fs_type }}"
+    opts: defaults
+    state: present
+  tags: fstab_persist

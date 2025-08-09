@@ -1,0 +1,5 @@
+- name: Start the Apache web server
+  service:
+    name: httpd
+    state: started
+    enabled: yes

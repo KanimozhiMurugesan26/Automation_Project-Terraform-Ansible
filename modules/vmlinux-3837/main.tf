@@ -13,7 +13,7 @@ resource "azurerm_public_ip" "linux_vm_public_ip" {
   name                = "${each.key}-public-ip"
   location            = var.location
   resource_group_name = var.resource_group_name
-  allocation_method   = "Dynamic"
+  allocation_method   = "Static"
   domain_name_label   = var.dns_labels[index(var.vm_names, each.key)]
   tags                = var.tags
 }
@@ -68,15 +68,15 @@ resource "azurerm_linux_virtual_machine" "linux_virtual_machine" {
   tags = var.tags
 }
 
-resource "azurerm_virtual_machine_extension" "network_watcher_extension" {
-  for_each              = toset(var.vm_names)
-  name                  = "NetworkWatcherAgent"
-  virtual_machine_id    = azurerm_linux_virtual_machine.linux_virtual_machine[each.key].id
-  publisher             = "Microsoft.Azure.NetworkWatcher"
-  type                  = "NetworkWatcherAgentLinux"
-  type_handler_version  = "1.0"
-  auto_upgrade_minor_version = true
-}
+# resource "azurerm_virtual_machine_extension" "network_watcher_extension" {
+  # for_each              = toset(var.vm_names)
+  # name                  = "NetworkWatcherAgent"
+  # virtual_machine_id    = azurerm_linux_virtual_machine.linux_virtual_machine[each.key].id
+  # publisher             = "Microsoft.Azure.NetworkWatcher"
+  # type                  = "NetworkWatcherAgentLinux"
+  # type_handler_version  = "1.0"
+  # auto_upgrade_minor_version = true
+ # }
 
 resource "azurerm_virtual_machine_extension" "azure_monitor_extension" {
   for_each              = toset(var.vm_names)
@@ -86,6 +86,7 @@ resource "azurerm_virtual_machine_extension" "azure_monitor_extension" {
   type                  = "AzureMonitorLinuxAgent"
   type_handler_version  = "1.0"
   auto_upgrade_minor_version = true
+  # depends_on = [azurerm_virtual_machine_extension.network_watcher_extension]
 }
 
 resource "null_resource" "display_linux_vm_hostname" {
@@ -101,10 +102,7 @@ resource "null_resource" "display_linux_vm_hostname" {
   provisioner "remote-exec" {
     inline = ["echo Connected to: $(hostname)"]
   }
-    depends_on = [
-    azurerm_linux_virtual_machine.linux_virtual_machine,
-    azurerm_public_ip.linux_vm_public_ip
-  ]
-
+  
+  depends_on = [azurerm_linux_virtual_machine.linux_virtual_machine,azurerm_public_ip.linux_vm_public_ip]
 }
 

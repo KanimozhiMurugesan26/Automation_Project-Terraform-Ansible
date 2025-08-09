@@ -1,0 +1,6 @@
+html_files:
+  - { hostname: "vm1", file: "vm1.html" }
+  - { hostname: "vm2", file: "vm2.html" }
+  - { hostname: "vm3", file: "vm3.html" }
+apache_root: /var/www/html
+

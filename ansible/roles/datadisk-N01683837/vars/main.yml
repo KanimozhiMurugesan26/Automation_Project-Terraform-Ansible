@@ -1,0 +1,12 @@
+partitions:
+  - number: 1
+    mount_point: /part1
+    fs_type: xfs
+    start: 1MiB
+    end: 4GiB
+  - number: 2
+    mount_point: /part2
+    fs_type: ext4
+    start: 4GiB
+    end: 9GiB
+

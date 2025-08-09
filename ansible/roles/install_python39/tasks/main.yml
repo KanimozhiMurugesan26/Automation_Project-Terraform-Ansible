@@ -1,0 +1,41 @@
+---
+- name: Install Development Tools
+  yum:
+    name: "@Development Tools"
+    state: present
+
+- name: Install dependencies
+  yum:
+    name:
+      - gcc
+      - openssl-devel
+      - bzip2-devel
+      - libffi-devel
+      - wget
+      - make
+    state: present
+
+- name: Download Python 3.9
+  get_url:
+    url: https://www.python.org/ftp/python/3.9.18/Python-3.9.18.tgz
+    dest: /usr/src/Python-3.9.18.tgz
+
+- name: Extract Python archive
+  unarchive:
+    src: /usr/src/Python-3.9.18.tgz
+    dest: /usr/src/
+    remote_src: yes
+
+- name: Compile and install Python 3.9
+  shell: |
+    cd /usr/src/Python-3.9.18
+    ./configure --enable-optimizations
+    make altinstall
+
+- name: Confirm Python version
+  shell: /usr/local/bin/python3.9 --version
+  register: python_version
+
+- name: Show installed Python version
+  debug:
+    var: python_version.stdout
