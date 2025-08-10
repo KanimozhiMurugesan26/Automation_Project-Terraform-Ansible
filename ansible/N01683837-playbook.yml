@@ -3,9 +3,7 @@
   hosts: linux
   become: true
   gather_facts: true
-  vars:
-    ansible_python_interpreter: /usr/local/bin/python3.9
-  tags: user-role
+  tags: profile-N01683837
   roles:
     - profile-N01683837
 
@@ -13,8 +11,7 @@
   hosts: linux
   become: true
   gather_facts: true
-  vars:
-    ansible_python_interpreter: /usr/local/bin/python3.9
+  tags: user-role
   roles:
     - user-N01683837
 
@@ -22,18 +19,15 @@
   hosts: linux
   become: true
   gather_facts: true
-  vars:
-    ansible_python_interpreter: /usr/local/bin/python3.9
+  tags: datadisk-N01683837
   roles:
     - datadisk-N01683837
 
 - name: Configure a Load-Balanced Website
   hosts: linux
   become: true
-  gather_facts: false
+  gather_facts: true
   tags: webserver-N01683837
-  vars:
-    ansible_python_interpreter: /usr/bin/python3.8
   roles:
     - webserver-N01683837
 

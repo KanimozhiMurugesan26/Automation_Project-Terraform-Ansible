@@ -105,27 +105,13 @@ resource "null_resource" "generate_inventory" {
   ]
 }
 
-resource "null_resource" "install_python39_remote" {
-  count = length(module.vmlinux_3837.linux_vm_public_ips)
-
-  connection {
-    type     = "ssh"
-    user     = "azureuser"
-    password = "Password1234!"
-    host     = module.vmlinux_3837.linux_vm_public_ips[count.index]
+resource "null_resource" "run_N01683837_playbook" {
+  provisioner "local-exec" {
+    command = "source ansible-env/bin/activate && ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/N01683837-playbook.yml"
   }
 
-  provisioner "remote-exec" {
-    inline = [
-      "sudo dnf groupinstall -y 'Development Tools'",
-      "sudo dnf install -y gcc openssl-devel bzip2-devel libffi-devel zlib-devel xz-devel readline-devel sqlite-devel wget make",
-      "cd /usr/src",
-      "sudo wget https://www.python.org/ftp/python/3.9.18/Python-3.9.18.tgz",
-      "sudo tar xzf Python-3.9.18.tgz",
-      "cd Python-3.9.18",
-      "sudo ./configure --enable-optimizations",
-      "sudo make altinstall"
-    ]
+  triggers = {
+    always_run = timestamp()
   }
 
   depends_on = [
@@ -133,37 +119,9 @@ resource "null_resource" "install_python39_remote" {
   ]
 }
 
-resource "null_resource" "generate_inventory_with_python39" {
-  provisioner "local-exec" {
-    command = "./dynamic_inventory_with_python39.sh"
-  }
-
-  triggers = {
-    always_run = timestamp()
-  }
-
-  depends_on = [
-    null_resource.install_python39_remote
-  ]
-}
-
-resource "null_resource" "run_N01683837_playbook" {
-  provisioner "local-exec" {
-    command = "ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/N01683837-playbook.yml"
-  }
-
-  triggers = {
-    always_run = timestamp()
-  }
-
-  depends_on = [
-    null_resource.generate_inventory_with_python39
-  ]
-}
-
 resource "null_resource" "test_VM_ping" {
   provisioner "local-exec" {
-    command = "ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/ping_VM.yml"
+    command = "source ansible-env/bin/activate && ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini ansible/ping_VM.yml"    
   }
 
   triggers = {

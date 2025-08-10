@@ -1,5 +1,5 @@
-- name: Start the Apache web server
+- name: restart apache
   service:
     name: httpd
-    state: started
+    state: restarted
     enabled: yes

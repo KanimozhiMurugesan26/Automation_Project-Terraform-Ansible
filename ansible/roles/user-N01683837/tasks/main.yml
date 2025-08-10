@@ -10,7 +10,7 @@
     state: present
   loop: "{{ user_list }}"
 
-- name: Add 3 user accounts with primary groups
+- name: Add 3 user accounts with primary groups and generate SSH keys
   user:
     name: "{{ item }}"
     group: "{{ item }}"
@@ -19,7 +19,18 @@
     generate_ssh_key: yes
     ssh_key_bits: 2048
     ssh_key_file: .ssh/id_rsa
+    ssh_key_passphrase: ""
     state: present
+  loop: "{{ user_list }}"
+
+- name: Add public key to authorized_keys for each user
+  copy:
+    src: "/home/{{ item }}/.ssh/id_rsa.pub"
+    dest: "/home/{{ item }}/.ssh/authorized_keys"
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: '0600'
+    remote_src: yes
   loop: "{{ user_list }}"
 
 - name: Ensure private_keys directory exists on local machine
@@ -30,12 +41,17 @@
     state: directory
     mode: '0755'
 
-- name: Download the private key from VM1 for user100 to your local computer
-  become: yes
+- name: Download private keys from all hosts for all users
   fetch:
-    src: "/home/{{ private_key_user }}/.ssh/id_rsa"
-    dest: "./private_keys/{{ private_key_user }}_id_rsa"
+    src: "/home/{{ item }}/.ssh/id_rsa"
+    dest: "./private_keys/{{ inventory_hostname }}_{{ item }}_id_rsa"
     flat: yes
-  delegate_to: localhost
-  when: inventory_hostname == groups['linux'][0]
-
+    mode: '0600'
+  loop: "{{ user_list }}"
+  
+- name: Download public keys from all hosts for all users  
+  fetch:
+    src: "/home/{{ item }}/.ssh/id_rsa.pub"
+    dest: "./private_keys/{{ inventory_hostname }}_{{ item }}_id_rsa.pub"
+    flat: yes
+  loop: "{{ user_list }}"

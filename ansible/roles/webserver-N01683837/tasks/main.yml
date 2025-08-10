@@ -9,7 +9,7 @@
     dest: "{{ apache_root }}/index.html"
     mode: '0444'
   loop: "{{ html_files }}"
-  when: "'{{ inventory_hostname }}' in item.hostname"
+  when: item.hostname == inventory_hostname
   notify: restart apache
 
 - name: Ensure that the Apache web service automatically starts on subsequent system reboots

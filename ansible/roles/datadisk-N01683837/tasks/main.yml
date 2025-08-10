@@ -58,7 +58,7 @@
   loop: "{{ partitions }}"
   loop_control:
     loop_var: part
-  mount:
+  ansible.posix.mount:
     path: "{{ part.mount_point }}"
     src: "/dev/{{ disk_name }}{{ part.number }}"
     fstype: "{{ part.fs_type }}"
